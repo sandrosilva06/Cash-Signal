@@ -371,6 +371,108 @@ def lucas_logout():
     return redirect(url_for('lucas_login'))
 
 
+# ─── BACBO-APP SLUG ───────────────────────────────────────────────────────────
+
+def bacbo_login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if 'bacbo_user_id' not in session:
+            return redirect(url_for('bacbo_login'))
+        return f(*args, **kwargs)
+    return decorated
+
+
+def bacbo_approved_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if 'bacbo_user_id' not in session:
+            return redirect(url_for('bacbo_login'))
+        with get_db() as conn:
+            user = conn.execute('SELECT * FROM users WHERE id = ?', (session['bacbo_user_id'],)).fetchone()
+        if not user or user['status'] != 'aprovado':
+            return redirect(url_for('bacbo_pending'))
+        return f(*args, **kwargs)
+    return decorated
+
+
+@app.route('/bacbo-app')
+def slug_bacbo():
+    if 'bacbo_user_id' in session:
+        return redirect(url_for('bacbo_dashboard'))
+    return redirect(url_for('bacbo_login'))
+
+
+@app.route('/bacbo-app/login', methods=['GET', 'POST'])
+def bacbo_login():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '').strip()
+        with get_db() as conn:
+            user = conn.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
+        if not user or not check_password_hash(user['password'], password):
+            return render_template('bacbo-app/login.html', error='Credenciais inválidas.')
+        if user['status'] == 'rejeitado':
+            return render_template('bacbo-app/login.html', error='A tua conta foi rejeitada.')
+        session['bacbo_user_id'] = user['id']
+        session['bacbo_username'] = user['username']
+        if user['status'] == 'pendente':
+            return redirect(url_for('bacbo_pending'))
+        return redirect(url_for('bacbo_dashboard'))
+    return render_template('bacbo-app/login.html')
+
+
+@app.route('/bacbo-app/register', methods=['GET', 'POST'])
+def bacbo_register():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        email    = request.form.get('email', '').strip()
+        password = request.form.get('password', '').strip()
+        if not username or not email or not password:
+            return render_template('bacbo-app/register.html', error='Preenche todos os campos.')
+        if len(password) < 6:
+            return render_template('bacbo-app/register.html', error='A password deve ter pelo menos 6 caracteres.')
+        hashed = generate_password_hash(password, method='pbkdf2:sha256')
+        try:
+            with get_db() as conn:
+                conn.execute('INSERT INTO users (username, email, password) VALUES (?, ?, ?)',
+                             (username, email, hashed))
+                conn.commit()
+        except sqlite3.IntegrityError:
+            return render_template('bacbo-app/register.html', error='Username ou email já existente.')
+        return render_template('bacbo-app/register.html', success=True)
+    return render_template('bacbo-app/register.html')
+
+
+@app.route('/bacbo-app/pending')
+@bacbo_login_required
+def bacbo_pending():
+    return render_template('bacbo-app/pending.html', username=session.get('bacbo_username'))
+
+
+@app.route('/bacbo-app/dashboard')
+@bacbo_approved_required
+def bacbo_dashboard():
+    return render_template('bacbo-app/dashboard.html', username=session.get('bacbo_username'))
+
+
+@app.route('/bacbo-app/gerar_sinal', methods=['POST'])
+@bacbo_approved_required
+def bacbo_gerar_sinal():
+    resultado = random.choices(
+        ['player', 'banker', 'tie'],
+        weights=[46, 46, 8]
+    )[0]
+    tempo = random.randint(10, 20)
+    return jsonify({'resultado': resultado, 'tempo': tempo})
+
+
+@app.route('/bacbo-app/logout')
+def bacbo_logout():
+    session.pop('bacbo_user_id', None)
+    session.pop('bacbo_username', None)
+    return redirect(url_for('bacbo_login'))
+
+
 # ─── ADMIN ────────────────────────────────────────────────────────────────────
 
 @app.route('/admin', methods=['GET', 'POST'])

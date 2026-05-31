@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bac Bo App — Registo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0a0a0f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      padding: 1rem;
+    }
+
+    .card {
+      background: #13131a;
+      border: 1px solid #1e1e2e;
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 0 40px rgba(212, 175, 55, 0.08);
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .logo h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #d4af37;
+      letter-spacing: 0.5px;
+    }
+
+    .logo p {
+      font-size: 0.8rem;
+      color: #555;
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: #888;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    input {
+      width: 100%;
+      background: #0d0d14;
+      border: 1px solid #252535;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: #e0e0e0;
+      font-size: 0.95rem;
+      margin-bottom: 1.2rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus { border-color: #d4af37; }
+
+    .btn {
+      width: 100%;
+      background: linear-gradient(135deg, #d4af37, #b8962e);
+      color: #0a0a0f;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: none;
+      border-radius: 8px;
+      padding: 0.85rem;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover { opacity: 0.88; }
+
+    .alert {
+      background: #2a1010;
+      border: 1px solid #5a1a1a;
+      color: #ff6b6b;
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      font-size: 0.85rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .success-box {
+      background: #0d2a1a;
+      border: 1px solid #1a5a30;
+      color: #4caf50;
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+      font-size: 0.9rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .footer-link {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.85rem;
+      color: #555;
+    }
+
+    .footer-link a {
+      color: #d4af37;
+      text-decoration: none;
+    }
+
+    .footer-link a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <h1>Bac Bo App</h1>
+      <p>Cash Signal</p>
+    </div>
+
+    {% if success %}
+    <div class="success-box">
+      Registo efetuado com sucesso!<br/>
+      A tua conta está a aguardar aprovação.
+    </div>
+    <div class="footer-link">
+      <a href="{{ url_for('bacbo_login') }}">Voltar ao login</a>
+    </div>
+    {% else %}
+
+    {% if error %}
+    <div class="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST">
+      <label>Username</label>
+      <input type="text" name="username" placeholder="Escolhe um username" required />
+
+      <label>Email</label>
+      <input type="email" name="email" placeholder="O teu email" required />
+
+      <label>Password</label>
+      <input type="password" name="password" placeholder="Mínimo 6 caracteres" required />
+
+      <button type="submit" class="btn">Criar conta</button>
+    </form>
+
+    <div class="footer-link">
+      Já tens conta? <a href="{{ url_for('bacbo_login') }}">Entrar</a>
+    </div>
+    {% endif %}
+  </div>
+</body>
+</html>

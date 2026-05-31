@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bac Bo App — Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0a0a0f;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #e0e0e0;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #13131a;
+      border-bottom: 1px solid #1e1e2e;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand { font-size: 1.1rem; font-weight: 700; color: #d4af37; }
+    .brand span { color: #888; font-weight: 400; font-size: 0.8rem; margin-left: 6px; }
+
+    .user-info { display: flex; align-items: center; gap: 0.75rem; }
+    .user-info .name { font-size: 0.85rem; color: #888; }
+    .user-info .name strong { color: #e0e0e0; }
+
+    .btn-logout {
+      background: transparent;
+      border: 1px solid #2a2a3a;
+      color: #555;
+      border-radius: 6px;
+      padding: 0.35rem 0.9rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+      text-decoration: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .btn-logout:hover { border-color: #d4af37; color: #d4af37; }
+
+    /* ── Main ── */
+    main {
+      max-width: 480px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    .signal-card {
+      background: #13131a;
+      border: 1px solid #1e1e2e;
+      border-radius: 16px;
+      padding: 2rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .signal-card h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #555;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Result display */
+    .result-display {
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .result-label {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+    }
+
+    .result-label.player  { color: #4fc3f7; }
+    .result-label.banker  { color: #ef5350; }
+    .result-label.tie     { color: #66bb6a; }
+    .result-label.waiting { color: #333; font-size: 1.1rem; font-weight: 400; }
+
+    .result-sub {
+      font-size: 0.8rem;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 1.5rem;
+    }
+
+    .timer-val { color: #d4af37; font-weight: 700; font-size: 1rem; }
+
+    /* Generate button */
+    .btn-generate {
+      width: 100%;
+      background: linear-gradient(135deg, #d4af37, #b8962e);
+      color: #0a0a0f;
+      font-weight: 800;
+      font-size: 1rem;
+      border: none;
+      border-radius: 10px;
+      padding: 1rem;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn-generate:hover  { opacity: 0.88; }
+    .btn-generate:active { transform: scale(0.98); }
+    .btn-generate:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Legend */
+    .legend {
+      background: #13131a;
+      border: 1px solid #1e1e2e;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      justify-content: space-around;
+    }
+
+    .legend-item { text-align: center; }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      margin: 0 auto 6px;
+    }
+
+    .legend-dot.player { background: #4fc3f7; }
+    .legend-dot.banker { background: #ef5350; }
+    .legend-dot.tie    { background: #66bb6a; }
+
+    .legend-name  { font-size: 0.8rem;  color: #e0e0e0; font-weight: 600; }
+    .legend-desc  { font-size: 0.7rem;  color: #555; margin-top: 2px; }
+
+    /* Loading spinner */
+    .spinner {
+      display: none;
+      width: 28px; height: 28px;
+      border: 3px solid #1e1e2e;
+      border-top-color: #d4af37;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">Bac Bo App <span>Cash Signal</span></div>
+    <div class="user-info">
+      <div class="name">Olá, <strong>{{ username }}</strong></div>
+      <a href="{{ url_for('bacbo_logout') }}" class="btn-logout">Sair</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="signal-card">
+      <h2>Gerador de Sinais</h2>
+
+      <div class="result-display" id="resultDisplay">
+        <div class="spinner" id="spinner"></div>
+        <div class="result-label waiting" id="resultLabel">Aguarda o sinal</div>
+        <div class="result-sub" id="resultSub"></div>
+      </div>
+
+      <div class="timer-row" id="timerRow" style="display:none">
+        Jogar em: <span class="timer-val" id="timerVal">—</span>s
+      </div>
+
+      <button class="btn-generate" id="btnGenerate" onclick="gerarSinal()">
+        Gerar Sinal
+      </button>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-dot player"></div>
+        <div class="legend-name">Player</div>
+        <div class="legend-desc">Jogador</div>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot banker"></div>
+        <div class="legend-name">Banker</div>
+        <div class="legend-desc">Banca</div>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot tie"></div>
+        <div class="legend-name">Tie</div>
+        <div class="legend-desc">Empate</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const LABELS = {
+      player: 'PLAYER',
+      banker: 'BANKER',
+      tie: 'TIE'
+    };
+
+    async function gerarSinal() {
+      const btn     = document.getElementById('btnGenerate');
+      const spinner = document.getElementById('spinner');
+      const label   = document.getElementById('resultLabel');
+      const sub     = document.getElementById('resultSub');
+      const timerRow = document.getElementById('timerRow');
+      const timerVal = document.getElementById('timerVal');
+
+      btn.disabled = true;
+      spinner.style.display = 'block';
+      label.style.display = 'none';
+      sub.textContent = '';
+      timerRow.style.display = 'none';
+
+      try {
+        const res  = await fetch('{{ url_for("bacbo_gerar_sinal") }}', { method: 'POST' });
+        const data = await res.json();
+
+        spinner.style.display = 'none';
+        label.style.display = 'block';
+        label.className = 'result-label ' + data.resultado;
+        label.textContent = LABELS[data.resultado] || data.resultado.toUpperCase();
+        sub.textContent = 'Sinal gerado';
+
+        timerVal.textContent = data.tempo;
+        timerRow.style.display = 'flex';
+
+        // countdown
+        let t = data.tempo;
+        const interval = setInterval(() => {
+          t--;
+          timerVal.textContent = t;
+          if (t <= 0) {
+            clearInterval(interval);
+            timerRow.style.display = 'none';
+            btn.disabled = false;
+          }
+        }, 1000);
+
+      } catch {
+        spinner.style.display = 'none';
+        label.style.display = 'block';
+        label.className = 'result-label waiting';
+        label.textContent = 'Erro. Tenta novamente.';
+        btn.disabled = false;
+      }
+    }
+  </script>
+
+</body>
+</html>
